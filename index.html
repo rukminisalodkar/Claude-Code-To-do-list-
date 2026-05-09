@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todo List</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    * { font-family: 'Inter', sans-serif; }
+    body { transition: background-color 0.3s, color 0.3s; }
+    .task-enter { animation: slideDown 0.3s ease-out; }
+    .task-leave { animation: slideUp 0.3s ease-in forwards; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(-10px); }
+    }
+    .check-animate {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 2px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen bg-white dark:bg-gray-900 flex items-start justify-center pt-16 sm:pt-24 px-4 transition-colors">
+  <div class="w-full max-w-lg">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white tracking-tight">tasks</h1>
+        <p class="text-sm text-gray-400 dark:text-gray-500 mt-1" id="taskCount">0 tasks remaining</p>
+      </div>
+      <button id="themeToggle"
+        class="w-11 h-11 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95"
+        aria-label="Toggle theme">
+        <svg id="sunIcon" class="w-5 h-5 text-amber-500 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg id="moonIcon" class="w-5 h-5 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Input -->
+    <form id="todoForm" class="flex gap-3 mb-6">
+      <input id="todoInput" type="text" placeholder="What needs to be done?"
+        class="flex-1 px-5 py-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 focus:border-transparent transition-all text-sm sm:text-base"
+        autocomplete="off">
+      <button type="submit"
+        class="px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-medium text-sm transition-all duration-200 flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="hidden sm:inline">Add</span>
+      </button>
+    </form>
+
+    <!-- Filters -->
+    <div class="flex gap-2 mb-4" id="filters">
+      <button data-filter="all" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-gray-900 dark:bg-white text-white dark:text-gray-900">All</button>
+      <button data-filter="active" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700">Active</button>
+      <button data-filter="completed" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700">Completed</button>
+    </div>
+
+    <!-- Task List -->
+    <ul id="taskList" class="space-y-2 max-h-[50vh] overflow-y-auto pr-1"></ul>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="flex flex-col items-center justify-center py-16 text-center hidden">
+      <div class="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4">
+        <svg class="w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+      </div>
+      <p class="text-gray-400 dark:text-gray-500 text-sm">No tasks found</p>
+      <p class="text-gray-300 dark:text-gray-600 text-xs mt-1">Add one above to get started</p>
+    </div>
+
+    <!-- Actions -->
+    <div id="actions" class="flex items-center justify-between mt-6 pt-4 border-t border-gray-100 dark:border-gray-800 hidden">
+      <span id="itemsLeft" class="text-xs text-gray-400 dark:text-gray-500"></span>
+      <button id="clearCompleted"
+        class="text-xs text-red-400 hover:text-red-500 dark:text-red-500 dark:hover:text-red-400 font-medium transition-colors">
+        Clear completed
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      // State
+      const STORAGE_KEY = 'todos';
+      let todos = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      let currentFilter = 'all';
+
+      // DOM
+      const form = document.getElementById('todoForm');
+      const input = document.getElementById('todoInput');
+      const list = document.getElementById('taskList');
+      const empty = document.getElementById('emptyState');
+      const actions = document.getElementById('actions');
+      const itemsLeft = document.getElementById('itemsLeft');
+      const clearBtn = document.getElementById('clearCompleted');
+      const taskCount = document.getElementById('taskCount');
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const themeBtn = document.getElementById('themeToggle');
+      const sunIcon = document.getElementById('sunIcon');
+      const moonIcon = document.getElementById('moonIcon');
+
+      // Theme
+      const isDark = localStorage.getItem('theme') !== 'light';
+      document.documentElement.classList.toggle('dark', isDark);
+      updateThemeIcons(isDark);
+
+      themeBtn.addEventListener('click', () => {
+        const dark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('theme', dark ? 'dark' : 'light');
+        updateThemeIcons(dark);
+      });
+
+      function updateThemeIcons(dark) {
+        sunIcon.classList.toggle('hidden', !dark);
+        moonIcon.classList.toggle('hidden', dark);
+      }
+
+      // Persistence
+      function save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      }
+
+      // Render
+      function render() {
+        const filtered = todos.filter(t => {
+          if (currentFilter === 'active') return !t.done;
+          if (currentFilter === 'completed') return t.done;
+          return true;
+        });
+
+        list.innerHTML = '';
+
+        if (filtered.length === 0) {
+          empty.classList.remove('hidden');
+          list.classList.add('hidden');
+        } else {
+          empty.classList.add('hidden');
+          list.classList.remove('hidden');
+          filtered.forEach(todo => {
+            const li = document.createElement('li');
+            li.className = `task-enter flex items-center gap-3 px-4 py-3 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700/50 group hover:border-gray-200 dark:hover:border-gray-600 transition-all duration-200`;
+            li.innerHTML = `
+              <button data-toggle="${todo.id}" class="check-animate flex-shrink-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center
+                ${todo.done
+                  ? 'bg-indigo-600 border-indigo-600'
+                  : 'border-gray-300 dark:border-gray-600 hover:border-indigo-400 dark:hover:border-indigo-500'}">
+                ${todo.done
+                  ? '<svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+                  : ''}
+              </button>
+              <span class="flex-1 text-sm sm:text-base ${todo.done ? 'line-through text-gray-300 dark:text-gray-600' : 'text-gray-800 dark:text-gray-200'} transition-all">
+                ${escapeHtml(todo.text)}
+              </span>
+              <button data-delete="${todo.id}" class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-400 hover:text-red-500 transition-all duration-200">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            `;
+            list.appendChild(li);
+          });
+        }
+
+        const activeCount = todos.filter(t => !t.done).length;
+        taskCount.textContent = `${activeCount} task${activeCount !== 1 ? 's' : ''} remaining`;
+
+        const completedCount = todos.filter(t => t.done).length;
+        if (todos.length > 0) {
+          actions.classList.remove('hidden');
+          itemsLeft.textContent = `${completedCount} of ${todos.length} completed`;
+          clearBtn.classList.toggle('hidden', completedCount === 0);
+        } else {
+          actions.classList.add('hidden');
+        }
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      // Delegate clicks on list
+      list.addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle]');
+        const deleteBtn = e.target.closest('[data-delete]');
+
+        if (toggleBtn) {
+          const id = Number(toggleBtn.dataset.toggle);
+          const todo = todos.find(t => t.id === id);
+          if (todo) {
+            todo.done = !todo.done;
+            save();
+            render();
+          }
+        }
+
+        if (deleteBtn) {
+          const id = Number(deleteBtn.dataset.delete);
+          const li = deleteBtn.closest('li');
+          if (li) {
+            li.classList.add('task-leave');
+            li.addEventListener('animationend', () => {
+              todos = todos.filter(t => t.id !== id);
+              save();
+              render();
+            }, { once: true });
+          }
+        }
+      });
+
+      // Add todo
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+
+        todos.push({ id: Date.now(), text, done: false });
+        save();
+        render();
+        input.value = '';
+        input.focus();
+      });
+
+      // Filter
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter;
+          filterBtns.forEach(b => {
+            b.className = 'filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700';
+          });
+          btn.className = 'filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-gray-900 dark:bg-white text-white dark:text-gray-900';
+          render();
+        });
+      });
+
+      // Clear completed
+      clearBtn.addEventListener('click', () => {
+        todos = todos.filter(t => !t.done);
+        save();
+        render();
+      });
+
+      // Init
+      render();
+      input.focus();
+    })();
+  </script>
+</body>
+</html>
